@@ -1,5 +1,6 @@
 package com.jiyuanime.action;
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.jiyuanime.ActivatePowerModeManage;
@@ -14,13 +15,15 @@ import org.jetbrains.annotations.NotNull;
  */
 public class ClearComboCountAction extends AnAction {
 
-    protected Config.State state = Config.getInstance().state;
-
-    protected ActivatePowerModeManage manager = ActivatePowerModeManage.getInstance();
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.EDT;
+    }
 
     @Override
     public void actionPerformed(@NotNull AnActionEvent event) {
-        state.MAX_CLICK_COMBO = 0;
+        Config.getInstance().state.MAX_CLICK_COMBO = 0;
+        ActivatePowerModeManage manager = ActivatePowerModeManage.getInstance();
         manager.clearComboView(event.getProject());
         manager.initComboView(event.getProject());
     }

@@ -1,11 +1,12 @@
 package com.jiyuanime.config;
 
 import com.intellij.openapi.components.PersistentStateComponent;
-import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.components.State;
 import com.intellij.openapi.components.Storage;
 import com.intellij.util.xmlb.XmlSerializerUtil;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import com.intellij.openapi.application.ApplicationManager;
 
 import java.awt.*;
 
@@ -14,11 +15,9 @@ import java.awt.*;
  * Created by KADO on 15/12/17.
  */
 @State(
-        name = "activate-power-mode",
+        name = "activate-power-mode-x",
         storages = {
-                @Storage(
-                        value = "$APP_CONFIG$/activate-power-mode_setting.xml"
-                )
+                @Storage("activate-power-mode-x_setting.xml")
         }
 )
 public class Config implements PersistentStateComponent<Config.State> {
@@ -32,7 +31,7 @@ public class Config implements PersistentStateComponent<Config.State> {
     }
 
     @Override
-    public void loadState(State state) {
+    public void loadState(@NotNull State state) {
         XmlSerializerUtil.copyBean(state, this.state);
     }
 
@@ -64,7 +63,7 @@ public class Config implements PersistentStateComponent<Config.State> {
     }
 
     public static Config getInstance() {
-        return ServiceManager.getService(Config.class);
+        return ApplicationManager.getApplication().getService(Config.class);
     }
 
     public static final class State {

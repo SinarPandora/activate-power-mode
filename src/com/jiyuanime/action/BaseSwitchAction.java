@@ -1,52 +1,44 @@
 package com.jiyuanime.action;
 
-import com.intellij.icons.AllIcons;
-import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
-import com.intellij.openapi.actionSystem.Presentation;
+import com.intellij.openapi.actionSystem.ToggleAction;
+import com.intellij.openapi.project.DumbAware;
+import com.jiyuanime.ActivatePowerModeManage;
 import com.jiyuanime.config.Config;
+import org.jetbrains.annotations.NotNull;
 
-abstract class BaseSwitchAction extends AnAction {
+abstract class BaseSwitchAction extends ToggleAction implements DumbAware {
 
     protected Config.State state = Config.getInstance().state;
 
-    public BaseSwitchAction() {
-        super();
-
-        Presentation presentation = this.getTemplatePresentation();
-
-        if(getSwitchFieldValue()) {
-            showEnable(presentation);
-        } else {
-            showDisable(presentation);
-        }
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.EDT;
     }
 
     @Override
-    public void actionPerformed(AnActionEvent event) {
-        if(getSwitchFieldValue()) {
-            disable(event);
-        } else {
+    public boolean isSelected(@NotNull AnActionEvent event) {
+        return getSwitchFieldValue();
+    }
+
+    @Override
+    public void setSelected(@NotNull AnActionEvent event, boolean selected) {
+        if (selected) {
             enable(event);
+        } else {
+            disable(event);
         }
     }
 
     protected void disable(AnActionEvent event) {
         setSwitchFieldValue(false);
-        showDisable(event.getPresentation());
+        ActivatePowerModeManage.getInstance().refreshEffects();
     }
 
     protected void enable(AnActionEvent event) {
         setSwitchFieldValue(true);
-        showEnable(event.getPresentation());
-    }
-
-    protected void showEnable(Presentation presentation){
-        presentation.setIcon(AllIcons.General.InspectionsOK);
-    }
-
-    protected void showDisable(Presentation presentation){
-        presentation.setIcon(null);
+        ActivatePowerModeManage.getInstance().refreshEffects();
     }
 
     abstract boolean getSwitchFieldValue();

@@ -18,7 +18,11 @@ import com.jiyuanime.utils.IntegerUtil;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
+import javax.swing.event.ChangeListener;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.ComponentListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -53,6 +57,10 @@ public class ActivatePowerModeManage {
     private JLabel mComboLabel, mMaxComboLabel;
     private JPanel mComboPanel;
     private JProgressBar mClickTimeStampProgressBar;
+    private JComponent mComboHostComponent;
+    private JViewport mComboViewport;
+    private ChangeListener mViewportChangeListener;
+    private ComponentListener mHostComponentListener;
 
     public void init(Project project) {
 
@@ -124,8 +132,7 @@ public class ActivatePowerModeManage {
                 activatePowerDocumentListener = new ActivatePowerDocumentListener(project);
                 mDocListenerMap.put(project, activatePowerDocumentListener);
             }
-            if (activatePowerDocumentListener.addDocument(document))
-                document.addDocumentListener(activatePowerDocumentListener);
+            activatePowerDocumentListener.addDocument(document);
 
             initComboView(project);
         }
@@ -144,12 +151,25 @@ public class ActivatePowerModeManage {
 
             Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
             if (selectedTextEditor != null) {
-                JComponent contentJComponent = selectedTextEditor.getContentComponent();
+                JComponent editorComponent = selectedTextEditor.getContentComponent();
+                detachComboListeners();
 
-                JViewport jvp = (JViewport) contentJComponent.getParent();
-                jvp.addChangeListener(e -> addComboLabel(contentJComponent, -contentJComponent.getX(), -contentJComponent.getY()));
+                mComboHostComponent = editorComponent;
+                mHostComponentListener = new ComponentAdapter() {
+                    @Override
+                    public void componentResized(ComponentEvent e) {
+                        addComboLabel(editorComponent);
+                    }
+                };
+                editorComponent.addComponentListener(mHostComponentListener);
 
-                addComboLabel(contentJComponent, -contentJComponent.getX(), -contentJComponent.getY());
+                if (editorComponent.getParent() instanceof JViewport viewport) {
+                    mComboViewport = viewport;
+                    mViewportChangeListener = e -> addComboLabel(editorComponent);
+                    viewport.addChangeListener(mViewportChangeListener);
+                }
+
+                addComboLabel(editorComponent);
             }
 
             ActivatePowerDocumentListener activatePowerDocumentListener = mDocListenerMap.get(project);
@@ -261,34 +281,66 @@ public class ActivatePowerModeManage {
         return clickTimeStampProgressBar;
     }
 
-    private void addComboLabel(JComponent contentComponent, int x, int y) {
-        if (contentComponent != null && contentComponent.getParent() != null && mComboPanel != null && mMaxComboLabel != null && mComboLabel != null && mClickTimeStampProgressBar != null) {
+    private void addComboLabel(JComponent parentComponent) {
+        if (parentComponent == null || mComboPanel == null || mMaxComboLabel == null || mComboLabel == null)
+            return;
 
-            mMaxComboLabel.setText("Max " + Config.getInstance().state.MAX_CLICK_COMBO);
+        mMaxComboLabel.setText("Max " + Config.getInstance().state.MAX_CLICK_COMBO);
 
-            mComboPanel.remove(mMaxComboLabel);
-            mComboPanel.remove(mComboLabel);
-            mComboPanel.remove(mClickTimeStampProgressBar);
-            mComboPanel.add(mMaxComboLabel, BorderLayout.NORTH);
-            mComboPanel.add(mComboLabel, BorderLayout.CENTER);
-            mComboPanel.add(mClickTimeStampProgressBar, BorderLayout.SOUTH);
+        mComboPanel.removeAll();
+        mComboPanel.add(mMaxComboLabel, BorderLayout.NORTH);
+        mComboPanel.add(mComboLabel, BorderLayout.CENTER);
+        mComboPanel.add(mClickTimeStampProgressBar, BorderLayout.SOUTH);
 
-            contentComponent.setLayout(new FlowLayout(FlowLayout.LEFT, (int) (x + contentComponent.getParent().getWidth() - mComboPanel.getPreferredSize().getWidth() - 32), y + 32));
+        // 计算可见区域右上角位置（随滚动保持固定）
+        Dimension size = mComboPanel.getPreferredSize();
+        int inset = 32; // 距离边缘距离
+        Rectangle visibleRect = parentComponent.getVisibleRect();
+        int px = visibleRect.x + visibleRect.width - size.width - inset;
+        int py = visibleRect.y + inset;
 
-            contentComponent.remove(mComboPanel);
-            contentComponent.add(mComboPanel);
+        mComboPanel.setBounds(px, py, size.width, size.height);
+
+        // 使用绝对定位以支持 setBounds
+        if (parentComponent.getLayout() != null) {
+            parentComponent.setLayout(null);
         }
+
+        if (mComboPanel.getParent() != parentComponent) {
+            if (mComboPanel.getParent() != null) {
+                mComboPanel.getParent().remove(mComboPanel);
+            }
+            parentComponent.add(mComboPanel);
+        }
+
+        parentComponent.revalidate();
+        parentComponent.repaint();
     }
+
+    private void detachComboListeners() {
+        if (mComboViewport != null && mViewportChangeListener != null) {
+            mComboViewport.removeChangeListener(mViewportChangeListener);
+        }
+        if (mComboHostComponent != null && mHostComponentListener != null) {
+            mComboHostComponent.removeComponentListener(mHostComponentListener);
+        }
+        mComboViewport = null;
+        mViewportChangeListener = null;
+        mComboHostComponent = null;
+        mHostComponentListener = null;
+    }
+
 
     public void updateComboLabelPosition(Project project) {
         Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
         if (selectedTextEditor != null) {
             JComponent contentJComponent = selectedTextEditor.getContentComponent();
-            addComboLabel(contentJComponent, -contentJComponent.getX(), -contentJComponent.getY());
+            addComboLabel(contentJComponent);
         }
     }
 
     public void clearComboView(Project project) {
+        detachComboListeners();
 
         Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
         if (selectedTextEditor != null) {
@@ -330,6 +382,15 @@ public class ActivatePowerModeManage {
         }
         mClickTimeStampTimerTask = null;
         mClickTimeStampTimer = null;
+    }
+
+    /**
+     * 震动 / 粒子开关变化后调用：清掉当前效果，下次输入时按新开关重新初始化
+     */
+    public void refreshEffects() {
+        destroyShake();
+        destroyParticle();
+        mCurrentEditor = null;
     }
 
     public void resetEditor(Editor editor) {
@@ -399,28 +460,31 @@ public class ActivatePowerModeManage {
                 mClickTimeStampInterval -= CLICK_TIME_INTERVAL;
 
                 int value = (int) ((float) mClickTimeStampInterval / (float) Config.getInstance().state.CLICK_TIME_INTERVAL * 100);
-                if (mClickTimeStampProgressBar != null) {
-                    mClickTimeStampProgressBar.setValue(value);
-                    mClickTimeStampProgressBar.setVisible(true);
-                }
+                SwingUtilities.invokeLater(() -> {
+                    if (mClickTimeStampProgressBar != null) {
+                        mClickTimeStampProgressBar.setValue(value);
+                        mClickTimeStampProgressBar.setVisible(true);
+                    }
+                });
             } else {
                 cancelClickTimeStamp();
                 setClickCombo(0);
 
-                if (mClickTimeStampProgressBar != null) {
-                    mClickTimeStampProgressBar.setValue(0);
-                    mClickTimeStampProgressBar.setVisible(false);
-                }
+                SwingUtilities.invokeLater(() -> {
+                    if (mClickTimeStampProgressBar != null) {
+                        mClickTimeStampProgressBar.setValue(0);
+                        mClickTimeStampProgressBar.setVisible(false);
+                    }
 
-                if (mComboLabel != null) {
-                    mComboLabel.setText(String.valueOf(getClickCombo()));
-                    if (IntegerUtil.isSizeTable(getClickCombo())) {
-                        if (mCurrentEditor != null) {
-                            JComponent contentJComponent = mCurrentEditor.getContentComponent();
-                            addComboLabel(contentJComponent, -contentJComponent.getX(), -contentJComponent.getY());
+                    if (mComboLabel != null) {
+                        mComboLabel.setText(String.valueOf(getClickCombo()));
+                        if (IntegerUtil.isSizeTable(getClickCombo())) {
+                            if (mCurrentEditor != null) {
+                                addComboLabel(mCurrentEditor.getContentComponent());
+                            }
                         }
                     }
-                }
+                });
             }
         }
     }

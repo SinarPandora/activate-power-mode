@@ -85,7 +85,7 @@ public class ShakeManager {
     /**
      * changing the layout location of the JComponent
      */
-    private class ChangingLocationOfComponent implements Runnable {
+    private static class ChangingLocationOfComponent implements Runnable {
         private final JComponent target;
         private final Pair<Integer, Integer> location;
 

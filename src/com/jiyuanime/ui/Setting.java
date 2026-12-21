@@ -2,7 +2,6 @@ package com.jiyuanime.ui;
 
 import com.intellij.openapi.fileChooser.FileChooser;
 import com.intellij.openapi.fileChooser.FileChooserDescriptor;
-import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.ConfigurationException;
 import com.intellij.openapi.project.Project;
@@ -12,12 +11,14 @@ import com.intellij.openapi.util.Comparing;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.ColorPanel;
+import com.intellij.util.ui.JBUI;
 import com.jiyuanime.ActivatePowerModeManage;
 import com.jiyuanime.config.Config;
 import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
+import java.awt.*;
 import java.io.File;
 import java.util.Objects;
 
@@ -48,9 +49,74 @@ public class Setting implements Configurable {
     @Nullable
     @Override
     public JComponent createComponent() {
+        initComponents();
         initListener();
         initSetting();
         return this.rootPanel;
+    }
+
+    private void initComponents() {
+        rootPanel = new JPanel(new BorderLayout());
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = JBUI.insets(4);
+        c.anchor = GridBagConstraints.WEST;
+
+        // Row 0: Particle max count
+        particleMaxCountSlider = new JSlider(1, 30, 5);
+        particleMaxCountSlider.setPaintLabels(true);
+        maxCountValue = new JLabel("0");
+        c.gridx = 0; c.gridy = 0; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("Particle max count"), c);
+        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
+        formPanel.add(particleMaxCountSlider, c);
+        c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(maxCountValue, c);
+
+        // Row 1: Particle color
+        colorChooser = new ColorPanel();
+        colorAutoCheckBox = new JCheckBox("auto");
+        c.gridx = 0; c.gridy = 1; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("Particle color"), c);
+        c.gridx = 1;
+        formPanel.add(colorChooser, c);
+        c.gridx = 2;
+        formPanel.add(colorAutoCheckBox, c);
+
+        // Row 2: Particle size
+        particleSizeSlider = new JSlider(1, 20, 6);
+        particleSizeSlider.setPaintLabels(true);
+        sizeValue = new JLabel("0");
+        c.gridx = 0; c.gridy = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("Particle size"), c);
+        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
+        formPanel.add(particleSizeSlider, c);
+        c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(sizeValue, c);
+
+        // Row 3: Combo font
+        comboFont = new JTextField(15);
+        chooseFontButton = new JButton("from file");
+        setDefaultButton = new JButton("reset to default");
+        c.gridx = 0; c.gridy = 3; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("Combo font"), c);
+        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
+        formPanel.add(comboFont, c);
+        c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(chooseFontButton, c);
+        c.gridx = 3;
+        formPanel.add(setDefaultButton, c);
+
+        // Row 4: Effect trigger border
+        activateBorder = new JTextField(15);
+        c.gridx = 0; c.gridy = 4; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("Effect trigger border"), c);
+        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
+        formPanel.add(activateBorder, c);
+        c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
+        formPanel.add(new JLabel("combo(s)"), c);
+
+        rootPanel.add(formPanel, BorderLayout.NORTH);
     }
 
     @Override
@@ -119,10 +185,10 @@ public class Setting implements Configurable {
             maxCountValue.setText(String.valueOf(source.getValue()));
         });
         setDefaultButton.addActionListener(event -> this.comboFont.setText(Config.DEFAULT));
-        FileChooserDescriptor fontFileConfig = FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor();
+        FileChooserDescriptor fontFileConfig = new FileChooserDescriptor(true, false, false, false, false, false);
         chooseFontButton.addActionListener(event -> {
             VirtualFile currentDir = LocalFileSystem.getInstance().findFileByIoFile(new File("./"));
-            Project project = ProjectUtil.guessProjectForFile(currentDir);
+            Project project = currentDir != null ? ProjectUtil.guessProjectForFile(currentDir) : null;
             FileChooser.chooseFile(fontFileConfig, project, currentDir, file ->
                     this.comboFont.setText(file.getPath()));
         });

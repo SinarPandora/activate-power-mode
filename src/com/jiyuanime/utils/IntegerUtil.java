@@ -6,8 +6,8 @@ public class IntegerUtil {
             10000000, 100000000, Integer.MAX_VALUE};
 
     public static boolean isSizeTable(int integerValue) {
-        for (int i = 0; i < sSizeTable.length; i++) {
-            if (integerValue == sSizeTable[i]) {
+        for (int j : sSizeTable) {
+            if (integerValue == j) {
                 return true;
             }
         }

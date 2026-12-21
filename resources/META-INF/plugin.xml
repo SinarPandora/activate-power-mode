@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.sinar.ActivatePowerModeXApplicationPlugin</id>
-    <name>activate-power-mode-x</name>
-    <version>0.2.5.1</version>
+    <name>Activate Power Mode X</name>
+    <version>0.2.6</version>
     <vendor email="" url="https://github.com/SinarPandora/activate-power-mode">
         SinarPandora
     </vendor>
@@ -31,61 +31,73 @@
 
     <change-notes>
         <![CDATA[
+        <h3>v0.2.6</h3>
+        <ul>
+            <li>迁移至 Gradle 构建，适配最新 IntelliJ IDEA（2024.2 - 2026.3+）</li>
+            <li>修复新版本 ActionUpdateThread 与 EDT 线程安全问题</li>
+            <li>Migrate to Gradle build and support latest IntelliJ IDEA (2024.2 - 2026.3+)</li>
+            <li>Fix ActionUpdateThread and EDT thread-safety issues</li>
+        </ul>
+        <h3>v0.2.5.2</h3>
+        <ul>
+            <li>更新依赖</li>
+            <li>Update dependencies</li>
+        </ul>
         <h3>v0.2.5.1</h3>
         <ul>
-        <li>现在可以调节触发效果所需的连击数量</li>
-        <li>性能优化与已知问题修复</li>
-        <li>The number of combos required to trigger the effect can now be adjusted.</li>
-        <li>Performance optimization and fixes for known issues.</li>
+            <li>现在可以调节触发效果所需的连击数量</li>
+            <li>性能优化与已知问题修复</li>
+            <li>The number of combos required to trigger the effect can now be adjusted.</li>
+            <li>Performance optimization and fixes for known issues.</li>
         </ul>
         <h3>v0.2.4.2</h3>
         <ul>
-        <li>更新 API</li>
-        <li>Update API</li>
+            <li>更新 API</li>
+            <li>Update API</li>
         </ul>
         <h3>v0.2.4.1</h3>
         <ul>
-        <li>更新 API</li>
-        <li>修复无 Combo 的情况下关闭时引发的空指针异常</li>
-        <li>Update API</li>
-        <li>Fix NPE on disable power mode when combo is off</li>
+            <li>更新 API</li>
+            <li>修复无 Combo 的情况下关闭时引发的空指针异常</li>
+            <li>Update API</li>
+            <li>Fix NPE on disable power mode when combo is off</li>
         </ul>
         <h3>v0.2.4</h3>
         <ul>
-        <li>修复无法彻底禁用（Disable）的问题</li>
-        <li>计数器现在可以修改字体</li>
-        <li>Fix: Power-mode cannot be disabled</li>
-        <li>Configurable combo font</li>
+            <li>修复无法彻底禁用（Disable）的问题</li>
+            <li>计数器现在可以修改字体</li>
+            <li>Fix: Power-mode cannot be disabled</li>
+            <li>Configurable combo font</li>
         </ul>
         <h3>v0.2.3</h3>
         <ul>
-        <li>调整插件说明及添加截图</li>
-        <li>Update plugin description</li>
+            <li>调整插件说明及添加截图</li>
+            <li>Update plugin description</li>
         </ul>
         <h3>v0.2.2</h3>
         <ul>
-        <li>可配置的粒子大小</li>
-        <li>Configurable particle size</li>
+            <li>可配置的粒子大小</li>
+            <li>Configurable particle size</li>
         </ul>
         <h3>v0.2.1</h3>
         <ul>
-        <li>添加清空计数器的功能</li>
-        <li>Feature: Clear combo</li>
+            <li>添加清空计数器的功能</li>
+            <li>Feature: Clear combo</li>
         </ul>
         <h3>v0.2.0</h3>
         <ul>
-        <li>API 更新</li>
-        <li>Update API</li>
+            <li>API 更新</li>
+            <li>Update API</li>
         </ul>
         <h3>v0.1.9</h3>
         <ul>
-        <li>Bug fix</li>
+            <li>Bug fix</li>
         </ul>
         ]]>
     </change-notes>
 
     <!-- please see http://www.jetbrains.org/intellij/sdk/docs/basics/getting_started/build_number_ranges.html for description -->
-    <idea-version since-build="202.6397.94"/>
+    <idea-version since-build="242"/>
 
     <!-- please see http://www.jetbrains.org/intellij/sdk/docs/basics/getting_started/plugin_compatibility.html
          on how to target different products -->
@@ -97,6 +109,7 @@
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceImplementation="com.jiyuanime.config.Config"/>
         <applicationConfigurable instance="com.jiyuanime.ui.Setting"/>
+        <postStartupActivity implementation="com.jiyuanime.listener.ActivatePowerModeProjectListener"/>
     </extensions>
 
     <applicationListeners>

@@ -20,13 +20,17 @@ public class ComboSwitchAction extends BaseSwitchAction {
 
     @Override
     protected void disable(AnActionEvent event) {
-        super.disable(event);
-        ActivatePowerModeManage.getInstance().clearComboView(event.getProject());
+        setSwitchFieldValue(false);
+        if (event.getProject() != null) {
+            ActivatePowerModeManage.getInstance().clearComboView(event.getProject());
+        }
     }
 
     @Override
     protected void enable(AnActionEvent event) {
-        super.enable(event);
-        ActivatePowerModeManage.getInstance().initComboView(event.getProject());
+        setSwitchFieldValue(true);
+        if (state.IS_ENABLE) {
+            ActivatePowerModeManage.getInstance().initComboView(event.getProject());
+        }
     }
 }

@@ -139,7 +139,7 @@ public class ParticlePanel implements Runnable, Border {
         isEnable = false;
 
         if (mPThread != null) {
-            mPThread.checkAccess();
+            mPThread.interrupt();
             mPThread = null;
         }
 

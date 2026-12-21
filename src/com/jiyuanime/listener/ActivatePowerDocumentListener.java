@@ -1,6 +1,7 @@
 package com.jiyuanime.listener;
 
 
+import com.intellij.openapi.Disposable;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.editor.event.DocumentEvent;
@@ -10,6 +11,7 @@ import com.intellij.openapi.editor.highlighter.EditorHighlighter;
 import com.intellij.openapi.editor.highlighter.HighlighterIterator;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.Disposer;
 import com.jiyuanime.ActivatePowerModeManage;
 import com.jiyuanime.colorful.ColorFactory;
 import com.jiyuanime.config.Config;
@@ -20,7 +22,9 @@ import com.jiyuanime.utils.IntegerUtil;
 import java.awt.Color;
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.JLabel;
 
@@ -34,6 +38,7 @@ public class ActivatePowerDocumentListener implements DocumentListener {
 
     private Project mProject;
     private final List<Document> mDocumentList = new ArrayList<>();
+    private final Map<Document, Disposable> mDocumentDisposables = new HashMap<>();
 
     private Editor mEditor;
 
@@ -87,18 +92,22 @@ public class ActivatePowerDocumentListener implements DocumentListener {
         }
     }
 
-    public boolean addDocument(Document document) {
+    public void addDocument(Document document) {
         if (!mDocumentList.contains(document)) {
             mDocumentList.add(document);
-            return true;
-        } else {
-            return false;
+        }
+        if (!mDocumentDisposables.containsKey(document)) {
+            Disposable disposable = Disposer.newDisposable("ActivatePowerDocumentListener");
+            document.addDocumentListener(this, disposable);
+            mDocumentDisposables.put(document, disposable);
         }
     }
 
     private void unbindDocument(Document document, boolean isRemoveInList) {
         if (document != null && mDocumentList.contains(document)) {
-            document.removeDocumentListener(this);
+            Disposable disposable = mDocumentDisposables.remove(document);
+            if (disposable != null)
+                Disposer.dispose(disposable);
             if (isRemoveInList)
                 mDocumentList.remove(document);
         }
