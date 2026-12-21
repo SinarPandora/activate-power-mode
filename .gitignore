@@ -91,3 +91,9 @@ hs_err_pid*
 # codestyles, markdown
 .idea/
 .idea/*
+
+# Gradle & IntelliJ Platform
+build/
+.gradle/
+.intellijPlatform/
+.cursor/
