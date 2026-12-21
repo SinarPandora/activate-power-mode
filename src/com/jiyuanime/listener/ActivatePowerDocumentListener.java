@@ -68,7 +68,7 @@ public class ActivatePowerDocumentListener implements DocumentListener {
             handleActivatePower(manage);
 
         if (mComboLabel != null) {
-            mComboLabel.setText(String.valueOf(manage.getClickCombo()));
+            manage.updateComboView();
             if (IntegerUtil.isSizeTable(manage.getClickCombo())) {
                 manage.updateComboLabelPosition(mProject);
             }

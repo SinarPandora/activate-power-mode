@@ -6,6 +6,8 @@
         SinarPandora
     </vendor>
 
+    <resource-bundle>messages.ActivatePowerModeBundle</resource-bundle>
+
     <description>
         <![CDATA[
           <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/editor.gif?raw=true" />
@@ -35,8 +37,14 @@
         <ul>
             <li>迁移至 Gradle 构建，适配最新 IntelliJ IDEA（2024.2 - 2026.3+）</li>
             <li>修复新版本 ActionUpdateThread 与 EDT 线程安全问题</li>
+            <li>新增连击弹出文字：每满 10 连击，计数器下方飘出一句感叹词</li>
+            <li>连击数字、进度条随连击数逐级变色，深色和浅色主题分别适配</li>
+            <li>菜单和设置页支持中英文</li>
             <li>Migrate to Gradle build and support latest IntelliJ IDEA (2024.2 - 2026.3+)</li>
             <li>Fix ActionUpdateThread and EDT thread-safety issues</li>
+            <li>Combo milestones (every 10 combos) now pop up falling exclamation texts</li>
+            <li>Combo number, progress bar and text change color with combo level (light and dark themes)</li>
+            <li>Menu and settings page now support English and Chinese</li>
         </ul>
         <h3>v0.2.5.2</h3>
         <ul>
@@ -117,39 +125,27 @@
     </applicationListeners>
 
     <actions>
-        <!-- Add your actions here -->
-        <group id="ActivatePowerModeGroup" popup="true"
-               text="Activate Power Mode!">
+        <!-- 菜单文字与描述来自 resources/messages/ActivatePowerModeBundle*.properties -->
+        <group id="ActivatePowerModeGroup" popup="true">
             <add-to-group group-id="WindowMenu" anchor="first"/>
 
-            <action id="ActivatePowerEnable" class="com.jiyuanime.action.ActivatePowerEnableAction"
-                    text="Enable"
-                    description="Enable">
+            <action id="ActivatePowerEnable" class="com.jiyuanime.action.ActivatePowerEnableAction">
                 <keyboard-shortcut keymap="$default" first-keystroke="shift ctrl alt A"/>
             </action>
 
-            <action id="ShakeSwitch" class="com.jiyuanime.action.ShakeSwitchAction" text="Shake"
-                    description="Shake">
+            <action id="ShakeSwitch" class="com.jiyuanime.action.ShakeSwitchAction">
                 <keyboard-shortcut keymap="$default" first-keystroke="shift ctrl alt S"/>
             </action>
 
-            <action id="ParticleSwitch" class="com.jiyuanime.action.ParticleSwitchAction"
-                    text="Particle"
-                    description="Particle">
+            <action id="ParticleSwitch" class="com.jiyuanime.action.ParticleSwitchAction">
                 <keyboard-shortcut keymap="$default" first-keystroke="shift ctrl alt P"/>
             </action>
 
-            <action id="ComboSwitchAction" class="com.jiyuanime.action.ComboSwitchAction"
-                    text="Combo"
-                    description="Combo"/>
+            <action id="ComboSwitchAction" class="com.jiyuanime.action.ComboSwitchAction"/>
 
-            <action id="ColorfulSwitch" class="com.jiyuanime.action.ColorfulSwitchAction"
-                    text="Colorful"
-                    description="Colorful"/>
+            <action id="ColorfulSwitch" class="com.jiyuanime.action.ColorfulSwitchAction"/>
 
-            <action id="ClearComboCount" class="com.jiyuanime.action.ClearComboCountAction"
-                    text="Clear Combo"
-                    description="Clear combo count"/>
+            <action id="ClearComboCount" class="com.jiyuanime.action.ClearComboCountAction"/>
         </group>
 
     </actions>

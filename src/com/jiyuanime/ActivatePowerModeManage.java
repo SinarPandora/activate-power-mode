@@ -10,6 +10,8 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.JBColor;
 import com.intellij.util.messages.MessageBusConnection;
+import com.jiyuanime.combo.ComboColors;
+import com.jiyuanime.combo.ExclamationPanel;
 import com.jiyuanime.config.Config;
 import com.jiyuanime.listener.ActivatePowerDocumentListener;
 import com.jiyuanime.particle.ParticlePanel;
@@ -61,6 +63,10 @@ public class ActivatePowerModeManage {
     private JViewport mComboViewport;
     private ChangeListener mViewportChangeListener;
     private ComponentListener mHostComponentListener;
+    private ExclamationPanel mExclamationPanel;
+
+    /** 每满多少连击弹出一次感叹文字 */
+    private static final int EXCLAMATION_STEP = 10;
 
     public void init(Project project) {
 
@@ -148,6 +154,10 @@ public class ActivatePowerModeManage {
                 mComboPanel = initComboPanel();
             if (mClickTimeStampProgressBar == null)
                 mClickTimeStampProgressBar = initClickTimeStampProgressBar();
+            if (mExclamationPanel == null) {
+                mExclamationPanel = new ExclamationPanel();
+                mExclamationPanel.setFont(mComboLabel.getFont().deriveFont(Font.BOLD, 16f));
+            }
 
             Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
             if (selectedTextEditor != null) {
@@ -225,7 +235,7 @@ public class ActivatePowerModeManage {
         JLabel comboLabel = new JLabel("0");
         comboLabel.setHorizontalAlignment(SwingConstants.CENTER);
         comboLabel.setBackground(new JBColor(new Color(0x00FFFFFF, true), new Color(0x00FFFFFF, true)));
-        comboLabel.setForeground(new JBColor(new Color(0xDD00E600, true), new Color(0xDD00E600, true)));
+        comboLabel.setForeground(ComboColors.colorFor(0));
 
         try {
             Font font = initFile().deriveFont(Font.BOLD, 64f);
@@ -256,10 +266,10 @@ public class ActivatePowerModeManage {
     }
 
     private JLabel initMaxComboLabel() {
-        JLabel comboLabel = new JLabel("Max " + Config.getInstance().state.MAX_CLICK_COMBO);
+        JLabel comboLabel = new JLabel(maxComboText());
         comboLabel.setHorizontalAlignment(SwingConstants.CENTER);
         comboLabel.setBackground(new JBColor(new Color(0x00FFFFFF, true), new Color(0x00FFFFFF, true)));
-        comboLabel.setForeground(new JBColor(new Color(0xDD00E600, true), new Color(0xDD00E600, true)));
+        comboLabel.setForeground(ComboColors.colorFor(0));
 
         try {
             Font font = initFile();
@@ -273,9 +283,49 @@ public class ActivatePowerModeManage {
         return comboLabel;
     }
 
+    private String maxComboText() {
+        return ActivatePowerModeBundle.message("combo.max", String.valueOf(Config.getInstance().state.MAX_CLICK_COMBO));
+    }
+
     private JProgressBar initClickTimeStampProgressBar() {
-        JProgressBar clickTimeStampProgressBar = new JProgressBar();
-        clickTimeStampProgressBar.setForeground(JBColor.GREEN);
+        JProgressBar clickTimeStampProgressBar = new JProgressBar() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+
+                // 颜色跟随当前连击阶梯，轨道用同色半透明
+                Color barColor = ComboColors.colorFor(getClickCombo());
+                Color trackColor = new Color(barColor.getRed(), barColor.getGreen(), barColor.getBlue(), 0x33);
+
+                Graphics2D g2 = (Graphics2D) g.create();
+                try {
+                    // 像素风直角轨道背景
+                    g2.setColor(trackColor);
+                    g2.fillRect(0, 0, w, h);
+
+                    // 像素风直角进度填充（与文字同色）
+                    int range = getMaximum() - getMinimum();
+                    if (range > 0) {
+                        int fillW = (int) Math.round((double) (getValue() - getMinimum()) / range * w);
+                        if (fillW > 0) {
+                            g2.setColor(barColor);
+                            g2.fillRect(0, 0, fillW, h);
+                        }
+                    }
+
+                    // 像素风细边框
+                    g2.setColor(barColor);
+                    g2.drawRect(0, 0, w - 1, h - 1);
+                } finally {
+                    g2.dispose();
+                }
+            }
+        };
+        clickTimeStampProgressBar.setOpaque(false);
+        clickTimeStampProgressBar.setBorderPainted(false);
+        clickTimeStampProgressBar.setPreferredSize(new Dimension(0, 8));
         clickTimeStampProgressBar.setVisible(false);
 
         return clickTimeStampProgressBar;
@@ -285,7 +335,7 @@ public class ActivatePowerModeManage {
         if (parentComponent == null || mComboPanel == null || mMaxComboLabel == null || mComboLabel == null)
             return;
 
-        mMaxComboLabel.setText("Max " + Config.getInstance().state.MAX_CLICK_COMBO);
+        mMaxComboLabel.setText(maxComboText());
 
         mComboPanel.removeAll();
         mComboPanel.add(mMaxComboLabel, BorderLayout.NORTH);
@@ -313,6 +363,20 @@ public class ActivatePowerModeManage {
             parentComponent.add(mComboPanel);
         }
 
+        // 弹出文字区域：紧贴计数器下方，与计数器同宽并略宽一些，飘落到可见区域底部
+        if (mExclamationPanel != null) {
+            if (mExclamationPanel.getParent() != parentComponent) {
+                if (mExclamationPanel.getParent() != null) {
+                    mExclamationPanel.getParent().remove(mExclamationPanel);
+                }
+                parentComponent.add(mExclamationPanel);
+            }
+            int exclamationX = px - 60;
+            int exclamationY = py + size.height;
+            int bottom = visibleRect.y + visibleRect.height;
+            mExclamationPanel.setBounds(exclamationX, exclamationY, size.width + 120, Math.max(0, bottom - exclamationY));
+        }
+
         parentComponent.revalidate();
         parentComponent.repaint();
     }
@@ -330,6 +394,43 @@ public class ActivatePowerModeManage {
         mHostComponentListener = null;
     }
 
+
+    /**
+     * 连击数变化后调用：刷新数字、颜色，并在满阈值时弹出感叹文字
+     */
+    public void updateComboView() {
+        renderCombo(getClickCombo());
+    }
+
+    private void renderCombo(int combo) {
+        if (mComboLabel == null) {
+            return;
+        }
+        mComboLabel.setText(String.valueOf(combo));
+
+        Color color = ComboColors.colorFor(combo);
+        mComboLabel.setForeground(color);
+        if (mMaxComboLabel != null) {
+            mMaxComboLabel.setForeground(color);
+        }
+
+        if (combo > 0 && combo % EXCLAMATION_STEP == 0 && mExclamationPanel != null) {
+            mExclamationPanel.spawn(color);
+        }
+        if (mClickTimeStampProgressBar != null) {
+            mClickTimeStampProgressBar.repaint();
+        }
+    }
+
+    private void destroyExclamationPanel() {
+        if (mExclamationPanel != null) {
+            mExclamationPanel.dispose();
+            if (mExclamationPanel.getParent() != null) {
+                mExclamationPanel.getParent().remove(mExclamationPanel);
+            }
+            mExclamationPanel = null;
+        }
+    }
 
     public void updateComboLabelPosition(Project project) {
         Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
@@ -350,6 +451,8 @@ public class ActivatePowerModeManage {
                 contentJComponent.remove(mComboPanel);
             }
         }
+
+        destroyExclamationPanel();
 
         mComboLabel = null;
         mMaxComboLabel = null;
@@ -477,7 +580,7 @@ public class ActivatePowerModeManage {
                     }
 
                     if (mComboLabel != null) {
-                        mComboLabel.setText(String.valueOf(getClickCombo()));
+                        renderCombo(getClickCombo());
                         if (IntegerUtil.isSizeTable(getClickCombo())) {
                             if (mCurrentEditor != null) {
                                 addComboLabel(mCurrentEditor.getContentComponent());

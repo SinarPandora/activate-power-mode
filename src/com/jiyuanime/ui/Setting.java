@@ -12,6 +12,7 @@ import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.ColorPanel;
 import com.intellij.util.ui.JBUI;
+import com.jiyuanime.ActivatePowerModeBundle;
 import com.jiyuanime.ActivatePowerModeManage;
 import com.jiyuanime.config.Config;
 import org.jetbrains.annotations.Nls;
@@ -43,7 +44,7 @@ public class Setting implements Configurable {
     @Nls
     @Override
     public String getDisplayName() {
-        return "Activate Power Mode X";
+        return ActivatePowerModeBundle.message("settings.displayName");
     }
 
     @Nullable
@@ -67,7 +68,7 @@ public class Setting implements Configurable {
         particleMaxCountSlider.setPaintLabels(true);
         maxCountValue = new JLabel("0");
         c.gridx = 0; c.gridy = 0; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("Particle max count"), c);
+        formPanel.add(new JLabel(message("settings.particleMaxCount")), c);
         c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
         formPanel.add(particleMaxCountSlider, c);
         c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
@@ -75,9 +76,9 @@ public class Setting implements Configurable {
 
         // Row 1: Particle color
         colorChooser = new ColorPanel();
-        colorAutoCheckBox = new JCheckBox("auto");
+        colorAutoCheckBox = new JCheckBox(message("settings.particleColor.auto"));
         c.gridx = 0; c.gridy = 1; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("Particle color"), c);
+        formPanel.add(new JLabel(message("settings.particleColor")), c);
         c.gridx = 1;
         formPanel.add(colorChooser, c);
         c.gridx = 2;
@@ -88,7 +89,7 @@ public class Setting implements Configurable {
         particleSizeSlider.setPaintLabels(true);
         sizeValue = new JLabel("0");
         c.gridx = 0; c.gridy = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("Particle size"), c);
+        formPanel.add(new JLabel(message("settings.particleSize")), c);
         c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
         formPanel.add(particleSizeSlider, c);
         c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
@@ -96,10 +97,10 @@ public class Setting implements Configurable {
 
         // Row 3: Combo font
         comboFont = new JTextField(15);
-        chooseFontButton = new JButton("from file");
-        setDefaultButton = new JButton("reset to default");
+        chooseFontButton = new JButton(message("settings.comboFont.fromFile"));
+        setDefaultButton = new JButton(message("settings.comboFont.reset"));
         c.gridx = 0; c.gridy = 3; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("Combo font"), c);
+        formPanel.add(new JLabel(message("settings.comboFont")), c);
         c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
         formPanel.add(comboFont, c);
         c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
@@ -110,11 +111,11 @@ public class Setting implements Configurable {
         // Row 4: Effect trigger border
         activateBorder = new JTextField(15);
         c.gridx = 0; c.gridy = 4; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("Effect trigger border"), c);
+        formPanel.add(new JLabel(message("settings.triggerBorder")), c);
         c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1.0;
         formPanel.add(activateBorder, c);
         c.gridx = 2; c.fill = GridBagConstraints.NONE; c.weightx = 0;
-        formPanel.add(new JLabel("combo(s)"), c);
+        formPanel.add(new JLabel(message("settings.triggerBorder.unit")), c);
 
         rootPanel.add(formPanel, BorderLayout.NORTH);
     }
@@ -137,21 +138,21 @@ public class Setting implements Configurable {
         state.PARTICLE_MAX_COUNT = particleMaxCountSlider.getValue();
         state.PARTICLE_SIZE = particleSizeSlider.getValue();
         if(!colorAutoCheckBox.isSelected() && colorChooser.getSelectedColor() == null) {
-            throw new ConfigurationException("'Particle color' is not choose.'");
+            throw new ConfigurationException(message("settings.error.colorEmpty"));
         }
         state.PARTICLE_COLOR = colorAutoCheckBox.isSelected() ? null : colorChooser.getSelectedColor();
 
         if ("".equals(comboFont.getText())) {
-            throw new ConfigurationException("'Combo label font must be set'");
+            throw new ConfigurationException(message("settings.error.fontEmpty"));
         } else if (!Comparing.strEqual(Config.DEFAULT, comboFont.getText()) && !new File(comboFont.getText()).exists()) {
-            throw new ConfigurationException("'Font file must exist!'");
+            throw new ConfigurationException(message("settings.error.fontNotFound"));
         }
 
         try {
             int border = Integer.parseInt(activateBorder.getText());
             state.OPEN_FUNCTION_BORDER = border;
         } catch (NumberFormatException $ex) {
-            throw new ConfigurationException("'Activate border should be a number'");
+            throw new ConfigurationException(message("settings.error.borderNotNumber"));
         }
 
         String selectFonts = comboFont.getText().equals(Config.DEFAULT) ? null : comboFont.getText();
@@ -212,5 +213,9 @@ public class Setting implements Configurable {
         } else {
             this.comboFont.setText(state.FONT_FILE_LOCATION);
         }
+    }
+
+    private static String message(String key) {
+        return ActivatePowerModeBundle.message(key);
     }
 }
