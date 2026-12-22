@@ -1,5 +1,6 @@
 package com.jiyuanime;
 
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
@@ -12,6 +13,7 @@ import com.intellij.ui.JBColor;
 import com.intellij.util.messages.MessageBusConnection;
 import com.jiyuanime.combo.ComboColors;
 import com.jiyuanime.combo.ExclamationPanel;
+import com.jiyuanime.combo.GlyphHeightLabel;
 import com.jiyuanime.config.Config;
 import com.jiyuanime.listener.ActivatePowerDocumentListener;
 import com.jiyuanime.particle.ParticlePanel;
@@ -25,7 +27,6 @@ import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +39,11 @@ import java.util.*;
  */
 public class ActivatePowerModeManage {
 
+    private static final Logger LOG = Logger.getInstance(ActivatePowerModeManage.class);
+    private static final String DEFAULT_FONT_RESOURCE = "/font/fusion-pixel-8px-proportional-zh_hans.ttf";
+
     private static ActivatePowerModeManage sActivatePowerModeManage;
+    private static Font sDefaultPixelFont;
 
     public static ActivatePowerModeManage getInstance() {
         if (sActivatePowerModeManage == null) {
@@ -57,6 +62,8 @@ public class ActivatePowerModeManage {
     private int mClickCombo;
 
     private JLabel mComboLabel, mMaxComboLabel;
+    /** 「最高」标签当前显示的数值，用来判断是否需要更新文字 */
+    private int mShownMaxCombo = -1;
     private JPanel mComboPanel;
     private JProgressBar mClickTimeStampProgressBar;
     private JComponent mComboHostComponent;
@@ -156,7 +163,7 @@ public class ActivatePowerModeManage {
                 mClickTimeStampProgressBar = initClickTimeStampProgressBar();
             if (mExclamationPanel == null) {
                 mExclamationPanel = new ExclamationPanel();
-                mExclamationPanel.setFont(mComboLabel.getFont().deriveFont(Font.BOLD, 16f));
+                mExclamationPanel.setFont(comboFont(16f, 16f));
             }
 
             Editor selectedTextEditor = FileEditorManager.getInstance(project).getSelectedTextEditor();
@@ -226,71 +233,104 @@ public class ActivatePowerModeManage {
         JPanel panel = new JPanel();
         panel.setBackground(null);
         panel.setOpaque(false);
-        panel.setLayout(new BorderLayout());
+        panel.setLayout(new BorderLayout(0, scaledPx(8)));
 
         return panel;
     }
 
     private JLabel initComboLabel() {
-        JLabel comboLabel = new JLabel("0");
+        JLabel comboLabel = new GlyphHeightLabel("0");
         comboLabel.setHorizontalAlignment(SwingConstants.CENTER);
         comboLabel.setBackground(new JBColor(new Color(0x00FFFFFF, true), new Color(0x00FFFFFF, true)));
         comboLabel.setForeground(ComboColors.colorFor(0));
 
-        try {
-            Font font = initFile().deriveFont(Font.BOLD, 64f);
-            comboLabel.setFont(font);
-        } catch (FontFormatException | IOException e) {
-            e.printStackTrace();
-            comboLabel.setFont(new Font("Default", Font.BOLD, 64));
-        }
+        comboLabel.setFont(comboFont(64f, 64f));
 
         return comboLabel;
     }
 
-    private Font initFile() throws IOException, FontFormatException {
-        InputStream fontInputStream;
+    private int scaledPx(int basePx) {
+        return Math.max(4, Math.round(basePx * (state.COMBO_SCALE_PERCENT / 100f)));
+    }
 
+    private float scaledFontSize(float baseSize, boolean snapToPixelGrid) {
+        float scaled = baseSize * (state.COMBO_SCALE_PERCENT / 100f);
+        if (snapToPixelGrid) {
+            return Math.max(8f, Math.round(scaled / 8f) * 8f);
+        }
+        return Math.max(8f, scaled);
+    }
+
+    /**
+     * 默认像素字体按 8px 网格绘制，字号必须是 8 的整数倍且不能加粗，否则像素边缘会发虚；
+     * 用户自选字体沿用原来的加粗字号
+     */
+    private Font comboFont(float defaultFontSize, float customFontSize) {
+        if (state.FONT_FAMILY != null) {
+            return new Font(state.FONT_FAMILY, Font.BOLD, Math.round(scaledFontSize(customFontSize, false)));
+        }
         if (Objects.isNull(state.FONT_FILE_LOCATION)) {
-            fontInputStream = getClass().getResourceAsStream("/font/PressStart2P-Regular.ttf");
-        } else {
-            File fontFile = new File(state.FONT_FILE_LOCATION);
-            if (fontFile.exists()) {
-                fontInputStream = new FileInputStream(fontFile);
-            } else {
-                throw new IOException("Cannot load font file: " + state.FONT_FILE_LOCATION);
+            return defaultPixelFont().deriveFont(Font.PLAIN, scaledFontSize(defaultFontSize, true));
+        }
+        try (InputStream in = new FileInputStream(state.FONT_FILE_LOCATION)) {
+            return Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(Font.BOLD, scaledFontSize(customFontSize, false));
+        } catch (FontFormatException | IOException e) {
+            LOG.warn("Cannot load font file: " + state.FONT_FILE_LOCATION, e);
+            return new Font(Font.DIALOG, Font.BOLD, Math.round(scaledFontSize(customFontSize, false)));
+        }
+    }
+
+    private static synchronized Font defaultPixelFont() {
+        if (sDefaultPixelFont == null) {
+            try (InputStream in = ActivatePowerModeManage.class.getResourceAsStream(DEFAULT_FONT_RESOURCE)) {
+                sDefaultPixelFont = Font.createFont(Font.TRUETYPE_FONT, Objects.requireNonNull(in));
+            } catch (FontFormatException | IOException | NullPointerException e) {
+                LOG.warn("Cannot load bundled font " + DEFAULT_FONT_RESOURCE, e);
+                sDefaultPixelFont = new Font(Font.DIALOG, Font.PLAIN, 10);
             }
         }
-
-        return Font.createFont(Font.TRUETYPE_FONT, fontInputStream);
+        return sDefaultPixelFont;
     }
 
     private JLabel initMaxComboLabel() {
-        JLabel comboLabel = new JLabel(maxComboText());
+        mShownMaxCombo = Config.getInstance().state.MAX_CLICK_COMBO;
+        JLabel comboLabel = new GlyphHeightLabel(maxComboText());
         comboLabel.setHorizontalAlignment(SwingConstants.CENTER);
         comboLabel.setBackground(new JBColor(new Color(0x00FFFFFF, true), new Color(0x00FFFFFF, true)));
         comboLabel.setForeground(ComboColors.colorFor(0));
 
-        try {
-            Font font = initFile();
-            font = font.deriveFont(Font.BOLD, 24f);
-            comboLabel.setFont(font);
-        } catch (FontFormatException | IOException e) {
-            e.printStackTrace();
-            comboLabel.setFont(new Font("Default", Font.BOLD, 24));
-        }
+        comboLabel.setFont(comboFont(24f, 24f));
 
         return comboLabel;
     }
 
     private String maxComboText() {
-        return ActivatePowerModeBundle.message("combo.max", String.valueOf(Config.getInstance().state.MAX_CLICK_COMBO));
+        String value = String.valueOf(Config.getInstance().state.MAX_CLICK_COMBO);
+        String lang = Config.getInstance().state.COMBO_LANGUAGE;
+        if ("en".equals(lang)) {
+            return "Max " + value;
+        }
+        if ("zh".equals(lang)) {
+            return "\u6700\u9ad8 " + value;
+        }
+        return ActivatePowerModeBundle.message("combo.max", value);
+    }
+
+    /**
+     * 语言设置变化后调用：强制刷新「最高」标签文字并重新计算计数器位置
+     */
+    public void refreshMaxComboLabel() {
+        mShownMaxCombo = -1;
+        if (mCurrentEditor != null) {
+            addComboLabel(mCurrentEditor.getContentComponent());
+        }
     }
 
     private JProgressBar initClickTimeStampProgressBar() {
         JProgressBar clickTimeStampProgressBar = new JProgressBar() {
             @Override
             protected void paintComponent(Graphics g) {
+                if (getValue() <= 0) return;
                 int w = getWidth();
                 int h = getHeight();
                 if (w <= 0 || h <= 0) return;
@@ -325,8 +365,8 @@ public class ActivatePowerModeManage {
         };
         clickTimeStampProgressBar.setOpaque(false);
         clickTimeStampProgressBar.setBorderPainted(false);
-        clickTimeStampProgressBar.setPreferredSize(new Dimension(0, 8));
-        clickTimeStampProgressBar.setVisible(false);
+        clickTimeStampProgressBar.setPreferredSize(new Dimension(0, scaledPx(8)));
+        clickTimeStampProgressBar.setValue(0);
 
         return clickTimeStampProgressBar;
     }
@@ -335,19 +375,29 @@ public class ActivatePowerModeManage {
         if (parentComponent == null || mComboPanel == null || mMaxComboLabel == null || mComboLabel == null)
             return;
 
-        mMaxComboLabel.setText(maxComboText());
+        // 「最高」只在最高连击变化时才更新文字，滚动时不重复生成
+        int maxCombo = Config.getInstance().state.MAX_CLICK_COMBO;
+        if (maxCombo != mShownMaxCombo) {
+            mMaxComboLabel.setText(maxComboText());
+            mShownMaxCombo = maxCombo;
+        }
 
-        mComboPanel.removeAll();
-        mComboPanel.add(mMaxComboLabel, BorderLayout.NORTH);
-        mComboPanel.add(mComboLabel, BorderLayout.CENTER);
-        mComboPanel.add(mClickTimeStampProgressBar, BorderLayout.SOUTH);
+        // 子组件只装一次，滚动时只挪位置
+        if (mMaxComboLabel.getParent() != mComboPanel || mComboLabel.getParent() != mComboPanel
+                || mClickTimeStampProgressBar.getParent() != mComboPanel) {
+            mComboPanel.removeAll();
+            mComboPanel.add(mMaxComboLabel, BorderLayout.NORTH);
+            mComboPanel.add(mComboLabel, BorderLayout.CENTER);
+            mComboPanel.add(mClickTimeStampProgressBar, BorderLayout.SOUTH);
+        }
+        Rectangle oldComboBounds = mComboPanel.getBounds();
+        Rectangle oldExclamationBounds = mExclamationPanel != null ? mExclamationPanel.getBounds() : null;
 
-        // 计算可见区域右上角位置（随滚动保持固定）
+        // 计算可见区域右上角位置（随滚动保持固定，按用户配置的右边距和上边距偏移）
         Dimension size = mComboPanel.getPreferredSize();
-        int inset = 32; // 距离边缘距离
         Rectangle visibleRect = parentComponent.getVisibleRect();
-        int px = visibleRect.x + visibleRect.width - size.width - inset;
-        int py = visibleRect.y + inset;
+        int px = visibleRect.x + visibleRect.width - size.width - state.COMBO_MARGIN_RIGHT;
+        int py = visibleRect.y + state.COMBO_MARGIN_TOP;
 
         mComboPanel.setBounds(px, py, size.width, size.height);
 
@@ -377,8 +427,16 @@ public class ActivatePowerModeManage {
             mExclamationPanel.setBounds(exclamationX, exclamationY, size.width + 120, Math.max(0, bottom - exclamationY));
         }
 
-        parentComponent.revalidate();
-        parentComponent.repaint();
+        mComboPanel.validate();
+        // 只重绘计数器和弹出文字的新旧位置，不重绘整个编辑器
+        parentComponent.repaint(oldComboBounds);
+        parentComponent.repaint(mComboPanel.getBounds());
+        if (mExclamationPanel != null) {
+            if (oldExclamationBounds != null) {
+                parentComponent.repaint(oldExclamationBounds);
+            }
+            parentComponent.repaint(mExclamationPanel.getBounds());
+        }
     }
 
     private void detachComboListeners() {
@@ -566,7 +624,7 @@ public class ActivatePowerModeManage {
                 SwingUtilities.invokeLater(() -> {
                     if (mClickTimeStampProgressBar != null) {
                         mClickTimeStampProgressBar.setValue(value);
-                        mClickTimeStampProgressBar.setVisible(true);
+                        mClickTimeStampProgressBar.repaint();
                     }
                 });
             } else {
@@ -576,7 +634,7 @@ public class ActivatePowerModeManage {
                 SwingUtilities.invokeLater(() -> {
                     if (mClickTimeStampProgressBar != null) {
                         mClickTimeStampProgressBar.setValue(0);
-                        mClickTimeStampProgressBar.setVisible(false);
+                        mClickTimeStampProgressBar.repaint();
                     }
 
                     if (mComboLabel != null) {

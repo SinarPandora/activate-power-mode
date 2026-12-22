@@ -1,8 +1,12 @@
 package com.jiyuanime.combo;
 
+import com.jiyuanime.config.Config;
+import com.jiyuanime.utils.FontUtil;
+
 import javax.swing.JComponent;
 import javax.swing.Timer;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -17,9 +21,6 @@ import java.util.Random;
  */
 public class ExclamationPanel extends JComponent {
 
-    private static final String[] WORDS = {
-            "Super!", "Grand!", "Awesome!!", "Fantastic!", "Unbelievable!", "Impressive!", "Incredible!", "Wow!"
-    };
     private static final int TICK_MS = 16;
     private static final long LIFE_MS = 1400;
     private static final float FALL_PX_PER_TICK = 1.6f;
@@ -48,13 +49,18 @@ public class ExclamationPanel extends JComponent {
      * @param color 当前连击对应的颜色
      */
     public void spawn(Color color) {
+        List<String> words = Config.getInstance().state.EXCLAMATION_WORDS;
+        if (words == null || words.isEmpty()) {
+            return;
+        }
         if (items.size() >= MAX_ITEMS) {
             items.remove(0);
         }
-        FontMetrics metrics = getFontMetrics(getFont());
 
         Item item = new Item();
-        item.text = WORDS[random.nextInt(WORDS.length)];
+        item.text = words.get(random.nextInt(words.size()));
+        item.font = FontUtil.withFallback(getFont(), item.text);
+        FontMetrics metrics = getFontMetrics(item.font);
         item.color = color;
         item.bornAt = System.currentTimeMillis();
         item.y = metrics.getAscent();
@@ -96,9 +102,9 @@ public class ExclamationPanel extends JComponent {
         Graphics2D g2 = (Graphics2D) g.create();
         try {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-            g2.setFont(getFont());
             long now = System.currentTimeMillis();
             for (Item item : items) {
+                g2.setFont(item.font);
                 float life = Math.min(1f, (now - item.bornAt) / (float) LIFE_MS);
                 int alpha = Math.round(255 * (1 - life));
 
@@ -117,6 +123,7 @@ public class ExclamationPanel extends JComponent {
 
     private static final class Item {
         String text;
+        Font font;
         Color color;
         float x;
         float y;

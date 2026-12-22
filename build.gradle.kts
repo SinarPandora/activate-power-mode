@@ -69,4 +69,13 @@ tasks {
     withType<JavaCompile> {
         options.encoding = "UTF-8"
     }
+
+    // gradle runIde -Pjfr：录制调试 IDE 的性能数据，退出时保存到 build/jfr/
+    runIde {
+        if (project.hasProperty("jfr")) {
+            val jfrDir = layout.buildDirectory.dir("jfr").get().asFile
+            doFirst { jfrDir.mkdirs() }
+            jvmArgs("-XX:StartFlightRecording=settings=profile,dumponexit=true,filename=${jfrDir.absolutePath}/runIde.jfr")
+        }
+    }
 }

@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.sinar.ActivatePowerModeXApplicationPlugin</id>
     <name>Activate Power Mode X</name>
-    <version>0.2.6</version>
+    <version>0.2.7</version>
     <vendor email="" url="https://github.com/SinarPandora/activate-power-mode">
         SinarPandora
     </vendor>
@@ -10,29 +10,45 @@
 
     <description>
         <![CDATA[
+          <h3>Preserve Intangible Cultural Heritage: Hand-Crafted Coding</h3>
+          <p>Satisfying keystroke feedback built to boost the Token/s output of the SOTA model <strong>Human Being 5.5</strong>.</p>
+          <ul>
+            <li><strong>Particle bursts</strong>: adapts particle colors to your code, with 7 built-in light/dark palettes (Macaron, Morandi, Grayscale, Chinese Traditional, Nord, Catppuccin, Dracula)</li>
+            <li><strong>Combo counter &amp; exclamation cascade</strong>: customizable words pop up every 10 combos, with color tiers for the counter, bar, and text</li>
+            <li><strong>Screen shake</strong>: tactile keystroke feedback (toggle on or off anytime)</li>
+            <li><strong>Pixel style &amp; customization</strong>: built-in Fusion Pixel 8px proportional font (CJK ready), installed font picker, size scaling, margin nudging, and English/Chinese UI</li>
+            <li><strong>Lightweight</strong>: renders on demand and pauses when idle, saving platform compute for Human Being</li>
+            <li>Forked from <a href="https://github.com/ViceFantasyPlace/activate-power-mode">ViceFantasyPlace/activate-power-mode</a> — huge thanks to the original author!</li>
+          </ul>
+          <br />
+          <h3>保护非物质文化遗产：手工编程</h3>
+          <p>用爽快的按键反馈，提升 SOTA 模型 <strong>Human Being 5.5</strong> 的 Token/s 输出表现。</p>
+          <br />
           <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/editor.gif?raw=true" />
-          <br />
-          <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/counter.gif?raw=true" />
-          <br />
-          <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/setting.png?raw=true" />
-          <h3>activate-power-mode for Jetbrains IDEs.</h3>
           <ul>
-			<li>根据Atom的插件 activate-power-mode 的效果移植到 Jetbrains IDE 上</li>
-			<li>activate-power-mode 插件的修复版本</li>
-			<li>Forked from https://github.com/ViceFantasyPlace/activate-power-mode, 感谢原作者的付出</li>
-			<li>截图中的进度条为 <a href="https://plugins.jetbrains.com/plugin/8575-nyan-progress-bar">Nyan Progress Bar 插件</a></li>
-		  </ul>
-          <ul>
-			<li>activate-power-mode plugin like atom</li>
-			<li>Fix defects and update api</li>
-			<li>Forked from https://github.com/ViceFantasyPlace/activate-power-mode, Thanks to the original author!!</li>
-			<li>Progress bar in the screenshot is <a href="https://plugins.jetbrains.com/plugin/8575-nyan-progress-bar">Nyan Progress Bar</a></li>
-		  </ul>
+            <li><strong>粒子火花爆发</strong>：支持跟随代码适配粒子颜色，并内置 7 套深浅主题配色（马卡龙、莫兰迪、黑白灰、中国传统色、Nord、Catppuccin、Dracula）</li>
+            <li><strong>连击计数 &amp; 感叹词瀑布</strong>：每 10 连击弹出自定义感叹词，数字、进度条与文字随连击数逐级变色</li>
+            <li><strong>屏幕震动反馈</strong>：敲得越快，反馈越带感（随时可开关）</li>
+            <li><strong>像素风颜值与自定义</strong>：内置支持中文的缝合像素字体（8px 比例版），可切换本机字体、缩放大小、微调边距及中英文界面</li>
+            <li><strong>丝滑不卡顿</strong>：按需绘制，停手自动休眠，节省 Human Being 的平台算力</li>
+            <li>Forked from <a href="https://github.com/ViceFantasyPlace/activate-power-mode">ViceFantasyPlace/activate-power-mode</a>，感谢原作者的付出</li>
+          </ul>
         ]]>
     </description>
 
     <change-notes>
         <![CDATA[
+        <h3>v0.2.7</h3>
+        <ul>
+            <li>优化性能：粒子、震动和滚动占用更少资源，操作更顺滑</li>
+            <li>连击字体可从本机已安装的字体中选择；默认字体换成缝合像素字体 8px 比例版，支持中文</li>
+            <li>修复中文下文字被裁切、行距过大、大数字被吞的问题</li>
+            <li>连击计数器新增语言选项：跟随 IDE、固定中文或英文</li>
+            <li>Better performance: particles, shake and scrolling use fewer resources</li>
+            <li>Combo font can be picked from installed fonts; default font is Fusion Pixel 8px proportional (supports Chinese)</li>
+            <li>Fixed Chinese text clipping, oversized line spacing and missing digits</li>
+            <li>Combo counter has a language option: follow IDE, Chinese or English</li>
+        </ul>
         <h3>v0.2.6</h3>
         <ul>
             <li>迁移至 Gradle 构建，适配最新 IntelliJ IDEA（2024.2 - 2026.3+）</li>
@@ -40,11 +56,19 @@
             <li>新增连击弹出文字：每满 10 连击，计数器下方飘出一句感叹词</li>
             <li>连击数字、进度条随连击数逐级变色，深色和浅色主题分别适配</li>
             <li>菜单和设置页支持中英文</li>
+            <li>感叹词和连击色阶可在设置页自定义，颜色分浅色和深色主题</li>
+            <li>默认字体换成支持中文的缝合像素字体（Fusion Pixel Font）</li>
+            <li>升级后自动沿用旧版本的设置</li>
+            <li>连击字体可从本机已安装的字体中选择</li>
             <li>Migrate to Gradle build and support latest IntelliJ IDEA (2024.2 - 2026.3+)</li>
             <li>Fix ActionUpdateThread and EDT thread-safety issues</li>
             <li>Combo milestones (every 10 combos) now pop up falling exclamation texts</li>
             <li>Combo number, progress bar and text change color with combo level (light and dark themes)</li>
             <li>Menu and settings page now support English and Chinese</li>
+            <li>Exclamation words and combo color levels are customizable, with separate light and dark theme colors</li>
+            <li>Default font is now Fusion Pixel Font, which supports Chinese</li>
+            <li>Settings from older versions are kept after upgrading</li>
+            <li>Combo font can be picked from fonts installed on this computer</li>
         </ul>
         <h3>v0.2.5.2</h3>
         <ul>
@@ -116,7 +140,10 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceImplementation="com.jiyuanime.config.Config"/>
-        <applicationConfigurable instance="com.jiyuanime.ui.Setting"/>
+        <applicationConfigurable instance="com.jiyuanime.ui.Setting"
+                                 id="com.jiyuanime.ui.Setting"
+                                 bundle="messages.ActivatePowerModeBundle"
+                                 key="settings.displayName"/>
         <postStartupActivity implementation="com.jiyuanime.listener.ActivatePowerModeProjectListener"/>
     </extensions>
 

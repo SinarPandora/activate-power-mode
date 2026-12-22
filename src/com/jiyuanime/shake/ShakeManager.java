@@ -1,42 +1,41 @@
 package com.jiyuanime.shake;
 
-import kotlin.Pair;
-
 import javax.swing.*;
-import java.util.Timer;
-import java.util.TimerTask;
 
 /**
- * 震动控制器
+ * 震动控制器。在界面线程把编辑器挪开一点，75ms 后由 Swing 计时器挪回原位
  * <p>
  * Created by KADO on 15/12/15.
  */
 public class ShakeManager {
     private static final int SHAKE_MIN = 1;
     private static final int SHAKE_MAX = 3;
+    private static final int SHAKE_DURATION_MS = 75;
 
     private static ShakeManager mShakeManager;
 
     private boolean isShaking = false;
     private boolean isEnable = false;
-    private java.util.Timer mTimer = new Timer();
     private JComponent mNowEditorJComponent;
+    /** 当前被挪开的编辑器，可能在复原前就切换了编辑器，所以单独记下 */
+    private JComponent mShakenComponent;
+
+    private final Timer mRestoreTimer;
 
     public static ShakeManager getInstance() {
-
         if (mShakeManager == null) {
             mShakeManager = new ShakeManager();
         }
         return mShakeManager;
     }
 
-    public ShakeManager() {
+    private ShakeManager() {
+        mRestoreTimer = new Timer(SHAKE_DURATION_MS, e -> restore());
+        mRestoreTimer.setRepeats(false);
     }
 
     public void init(JComponent jComponent) {
         this.mNowEditorJComponent = jComponent;
-        if (mTimer == null)
-            mTimer = new Timer();
         isEnable = true;
     }
 
@@ -46,60 +45,39 @@ public class ShakeManager {
     }
 
     public void clear() {
+        if (mRestoreTimer.isRunning()) {
+            mRestoreTimer.stop();
+            restore();
+        }
         isEnable = false;
         mNowEditorJComponent = null;
     }
 
     public void destroy() {
         clear();
-        mTimer = null;
     }
 
     public void shake() {
-        if (isEnable) {
-            isShaking = true;
-
-            int x = shakeIntensity(SHAKE_MIN, SHAKE_MAX);
-            int y = shakeIntensity(SHAKE_MIN, SHAKE_MAX);
-
-            if (mTimer != null) {
-                mTimer.schedule(new TimerTask() {
-                    public void run() {
-                        try {
-                            SwingUtilities.invokeLater(new ChangingLocationOfComponent(mNowEditorJComponent, x, y));
-                            Thread.sleep(75);
-                            SwingUtilities.invokeLater(new ChangingLocationOfComponent(mNowEditorJComponent, 0, 0));
-                            isShaking = false;
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                }, 1);
-            }
-        } else {
-            System.out.println("还没初始化 ShakeManager");
+        if (!isEnable || mNowEditorJComponent == null) {
+            return;
         }
-
+        isShaking = true;
+        int x = shakeIntensity(SHAKE_MIN, SHAKE_MAX);
+        int y = shakeIntensity(SHAKE_MIN, SHAKE_MAX);
+        JComponent target = mNowEditorJComponent;
+        SwingUtilities.invokeLater(() -> {
+            mShakenComponent = target;
+            target.setLocation(x, y);
+            mRestoreTimer.restart();
+        });
     }
 
-    /**
-     * changing the layout location of the JComponent
-     */
-    private static class ChangingLocationOfComponent implements Runnable {
-        private final JComponent target;
-        private final Pair<Integer, Integer> location;
-
-        ChangingLocationOfComponent(JComponent component, int x, int y) {
-            target = component;
-            location = new Pair<>(x, y);
+    private void restore() {
+        if (mShakenComponent != null) {
+            mShakenComponent.setLocation(0, 0);
+            mShakenComponent = null;
         }
-
-        @Override
-        public void run() {
-            if (target != null) {
-                target.setLocation(location.getFirst(), location.getSecond());
-            }
-        }
+        isShaking = false;
     }
 
     private int shakeIntensity(int min, int max) {
@@ -118,5 +96,4 @@ public class ShakeManager {
     public boolean isEnable() {
         return isEnable;
     }
-
 }
