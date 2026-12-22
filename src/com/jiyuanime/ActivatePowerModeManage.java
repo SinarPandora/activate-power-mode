@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Timer;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 效果管理器
@@ -472,12 +473,27 @@ public class ActivatePowerModeManage {
             mMaxComboLabel.setForeground(color);
         }
 
-        if (combo > 0 && combo % EXCLAMATION_STEP == 0 && mExclamationPanel != null) {
+        if (shouldSpawnExclamation(combo) && mExclamationPanel != null) {
             mExclamationPanel.spawn(color);
         }
         if (mClickTimeStampProgressBar != null) {
             mClickTimeStampProgressBar.repaint();
         }
+    }
+
+    private boolean shouldSpawnExclamation(int combo) {
+        if (combo <= 0) {
+            return false;
+        }
+        if (combo % EXCLAMATION_STEP == 0) {
+            return true;
+        }
+        if (!state.IS_EXCLAMATION_AGGRESSIVE) {
+            return false;
+        }
+        // 激进模式：连击数越高概率越高，最高封顶 65% 避免刷屏遮挡代码
+        double probability = Math.min(0.65, combo / 200.0);
+        return ThreadLocalRandom.current().nextDouble() < probability;
     }
 
     private void destroyExclamationPanel() {

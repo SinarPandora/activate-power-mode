@@ -14,6 +14,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.jiyuanime.ActivatePowerModeManage;
 import com.jiyuanime.colorful.ColorFactory;
+import com.jiyuanime.combo.ComboColors;
 import com.jiyuanime.config.Config;
 import com.jiyuanime.particle.ParticlePanel;
 import com.jiyuanime.shake.ShakeManager;
@@ -150,6 +151,8 @@ public class ActivatePowerDocumentListener implements DocumentListener {
                 Color color;
                 if (state.PARTICLE_COLOR != null) {
                     color = state.PARTICLE_COLOR;
+                } else if (state.IS_FOLLOW_COMBO_COLOR) {
+                    color = ComboColors.colorFor(manage.getClickCombo());
                 } else if (state.IS_COLORFUL) {
                     color = ColorFactory.gen(); // 生成一个随机颜色
                 } else {

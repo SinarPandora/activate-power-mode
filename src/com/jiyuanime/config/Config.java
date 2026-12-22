@@ -125,6 +125,16 @@ public class Config implements PersistentStateComponent<Config.State> {
         public boolean IS_SPARK = true;
 
         /**
+         * 粒子颜色是否跟随连击颜色
+         */
+        public boolean IS_FOLLOW_COMBO_COLOR = false;
+
+        /**
+         * 瀑布感叹文字是否启用激进模式（连击数越高出现概率越高）
+         */
+        public boolean IS_EXCLAMATION_AGGRESSIVE = false;
+
+        /**
          * 色彩鲜艳的配置项
          */
         public boolean IS_COLORFUL = false;

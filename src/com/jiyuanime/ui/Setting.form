@@ -103,13 +103,11 @@
               <text value="0"/>
             </properties>
           </component>
-          <component id="464dc" class="javax.swing.JCheckBox" binding="colorAutoCheckBox">
+          <component id="464dc" class="javax.swing.JComboBox" binding="particleColorModeBox">
             <constraints>
               <grid row="1" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="3" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
-            <properties>
-              <text value="auto"/>
-            </properties>
+            <properties/>
           </component>
           <component id="dbb7c" class="javax.swing.JLabel" binding="maxCountValue">
             <constraints>

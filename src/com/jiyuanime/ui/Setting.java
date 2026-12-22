@@ -39,10 +39,14 @@ public class Setting implements Configurable {
     private static final int SIZE_SLIDER_MIN = 1 * SIZE_SLIDER_STEP;
     private static final int SIZE_SLIDER_MAX = 10 * SIZE_SLIDER_STEP;
 
+    private static final String COLOR_MODE_AUTO = "auto";
+    private static final String COLOR_MODE_FOLLOW_COMBO = "followCombo";
+    private static final String COLOR_MODE_COLORFUL = "colorful";
+    private static final String COLOR_MODE_CUSTOM = "custom";
+
     private ColorPanel colorChooser;
     private JPanel rootPanel;
-    private JCheckBox colorAutoCheckBox;
-    private JCheckBox colorfulCheckBox;
+    private JComboBox<ChoiceOption> particleColorModeBox;
     private JComboBox<ChoiceOption> colorSchemeBox;
     private JSlider particleSizeSlider;
     private JSlider particleMaxCountSlider;
@@ -57,6 +61,7 @@ public class Setting implements Configurable {
     private JTextField activateBorder;
 
     private JTextArea exclamationWordsArea;
+    private JCheckBox exclamationAggressiveCheckBox;
     private JButton resetWordsButton;
     private JBTable colorStepsTable;
     private ColorStepsTableModel colorStepsModel;
@@ -106,8 +111,12 @@ public class Setting implements Configurable {
 
         // Row 1: Particle color
         colorChooser = new ColorPanel();
-        colorAutoCheckBox = new JCheckBox(message("settings.particleColor.auto"));
-        colorfulCheckBox = new JCheckBox(message("settings.particleColor.colorful"));
+        particleColorModeBox = new JComboBox<>(new ChoiceOption[]{
+                new ChoiceOption(COLOR_MODE_AUTO, message("settings.particleColor.auto")),
+                new ChoiceOption(COLOR_MODE_FOLLOW_COMBO, message("settings.particleColor.followCombo")),
+                new ChoiceOption(COLOR_MODE_COLORFUL, message("settings.particleColor.colorful")),
+                new ChoiceOption(COLOR_MODE_CUSTOM, message("settings.particleColor.custom"))
+        });
         colorSchemeBox = new JComboBox<>(new ChoiceOption[]{
                 new ChoiceOption("macaron", message("settings.particleColor.scheme.macaron")),
                 new ChoiceOption("morandi", message("settings.particleColor.scheme.morandi")),
@@ -118,9 +127,8 @@ public class Setting implements Configurable {
                 new ChoiceOption("dracula", message("settings.particleColor.scheme.dracula"))
         });
         JPanel colorControlPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0));
+        colorControlPanel.add(particleColorModeBox);
         colorControlPanel.add(colorChooser);
-        colorControlPanel.add(colorAutoCheckBox);
-        colorControlPanel.add(colorfulCheckBox);
         colorControlPanel.add(colorSchemeBox);
         c.gridx = 0; c.gridy = 1; c.fill = GridBagConstraints.NONE; c.weightx = 0;
         formPanel.add(new JLabel(message("settings.particleColor")), c);
@@ -221,6 +229,7 @@ public class Setting implements Configurable {
         // Row 8: Exclamation words
         exclamationWordsArea = new JTextArea(5, 20);
         exclamationWordsArea.setLineWrap(false);
+        exclamationAggressiveCheckBox = new JCheckBox(message("settings.exclamationWords.aggressive"));
         resetWordsButton = new JButton(message("settings.comboColors.reset"));
         JPanel wordsLabelPanel = new JPanel(new BorderLayout());
         wordsLabelPanel.add(new JLabel(message("settings.exclamationWords")), BorderLayout.NORTH);
@@ -228,12 +237,16 @@ public class Setting implements Configurable {
         wordsHint.setForeground(UIManager.getColor("Label.disabledForeground"));
         wordsLabelPanel.add(wordsHint, BorderLayout.SOUTH);
 
+        JPanel wordsContentPanel = new JPanel(new BorderLayout(0, JBUI.scale(4)));
+        JBScrollPane wordsScroll = new JBScrollPane(exclamationWordsArea);
+        wordsScroll.setPreferredSize(new Dimension(260, 100));
+        wordsContentPanel.add(wordsScroll, BorderLayout.CENTER);
+        wordsContentPanel.add(exclamationAggressiveCheckBox, BorderLayout.SOUTH);
+
         c.gridx = 0; c.gridy = 8; c.fill = GridBagConstraints.NONE; c.weightx = 0; c.anchor = GridBagConstraints.NORTHWEST;
         formPanel.add(wordsLabelPanel, c);
         c.gridx = 1; c.gridwidth = 2; c.fill = GridBagConstraints.BOTH; c.weightx = 1.0;
-        JBScrollPane wordsScroll = new JBScrollPane(exclamationWordsArea);
-        wordsScroll.setPreferredSize(new Dimension(260, 100));
-        formPanel.add(wordsScroll, c);
+        formPanel.add(wordsContentPanel, c);
         c.gridx = 3; c.gridwidth = 1; c.fill = GridBagConstraints.NONE; c.weightx = 0;
         formPanel.add(resetWordsButton, c);
 
@@ -278,10 +291,12 @@ public class Setting implements Configurable {
                     state.COMBO_SCALE_PERCENT != comboScaleSlider.getValue() ||
                     state.COMBO_MARGIN_RIGHT != (Integer) comboMarginRightSpinner.getValue() ||
                     state.COMBO_MARGIN_TOP != (Integer) comboMarginTopSpinner.getValue() ||
-                    !Comparing.equal(state.PARTICLE_COLOR, colorAutoCheckBox.isSelected() ? null : colorChooser.getSelectedColor()) ||
-                    state.IS_COLORFUL != colorfulCheckBox.isSelected() ||
+                    !Objects.equals(selectedParticleColorMode(), currentParticleColorMode()) ||
+                    (COLOR_MODE_CUSTOM.equals(selectedParticleColorMode())
+                            && !Comparing.equal(state.PARTICLE_COLOR, colorChooser.getSelectedColor())) ||
                     !Objects.equals(selectedColorScheme(), normalizedColorScheme(state.COLOR_SCHEME)) ||
                     !Objects.equals(parseExclamationWords(), state.EXCLAMATION_WORDS) ||
+                    state.IS_EXCLAMATION_AGGRESSIVE != exclamationAggressiveCheckBox.isSelected() ||
                     !Objects.equals(colorStepsModel.getSteps(), state.COMBO_COLOR_STEPS);
         } catch (NumberFormatException $ex) {
             return true;
@@ -296,11 +311,13 @@ public class Setting implements Configurable {
 
         state.PARTICLE_MAX_COUNT = particleMaxCountSlider.getValue();
         state.PARTICLE_SIZE = particleSizeSlider.getValue() / (float) SIZE_SLIDER_STEP;
-        if (!colorAutoCheckBox.isSelected() && colorChooser.getSelectedColor() == null) {
+        String colorMode = selectedParticleColorMode();
+        if (COLOR_MODE_CUSTOM.equals(colorMode) && colorChooser.getSelectedColor() == null) {
             throw new ConfigurationException(message("settings.error.colorEmpty"));
         }
-        state.PARTICLE_COLOR = colorAutoCheckBox.isSelected() ? null : colorChooser.getSelectedColor();
-        state.IS_COLORFUL = colorfulCheckBox.isSelected();
+        state.PARTICLE_COLOR = COLOR_MODE_CUSTOM.equals(colorMode) ? colorChooser.getSelectedColor() : null;
+        state.IS_FOLLOW_COMBO_COLOR = COLOR_MODE_FOLLOW_COMBO.equals(colorMode);
+        state.IS_COLORFUL = COLOR_MODE_COLORFUL.equals(colorMode);
         state.COLOR_SCHEME = selectedColorScheme();
 
         FontOption font = selectedFont();
@@ -329,6 +346,7 @@ public class Setting implements Configurable {
         colorStepsModel.setSteps(steps);
 
         state.EXCLAMATION_WORDS = parseExclamationWords();
+        state.IS_EXCLAMATION_AGGRESSIVE = exclamationAggressiveCheckBox.isSelected();
 
         String newLanguage = selectedLanguage();
         boolean languageChanged = !Objects.equals(newLanguage, normalizedLanguage(state.COMBO_LANGUAGE));
@@ -368,18 +386,7 @@ public class Setting implements Configurable {
     }
 
     private void initListener() {
-        colorAutoCheckBox.addItemListener(event -> {
-            JCheckBox item = (JCheckBox) event.getItem();
-            boolean auto = item.isSelected();
-            if (auto) {
-                colorChooser.setSelectedColor(null);
-            }
-            colorChooser.setEditable(!auto);
-            colorfulCheckBox.setEnabled(auto);
-            colorSchemeBox.setEnabled(auto && colorfulCheckBox.isSelected());
-        });
-        colorfulCheckBox.addItemListener(event ->
-                colorSchemeBox.setEnabled(colorAutoCheckBox.isSelected() && colorfulCheckBox.isSelected()));
+        particleColorModeBox.addItemListener(event -> updateParticleColorControls());
         particleSizeSlider.addChangeListener(event -> {
             JSlider source = (JSlider) event.getSource();
             sizeValue.setText(formatSize(source.getValue() / (float) SIZE_SLIDER_STEP));
@@ -439,12 +446,14 @@ public class Setting implements Configurable {
         sizeValue.setText(formatSize(particleSizeSlider.getValue() / (float) SIZE_SLIDER_STEP));
         activateBorder.setText(String.valueOf(state.OPEN_FUNCTION_BORDER));
 
-        boolean autoColor = state.PARTICLE_COLOR == null;
-        colorAutoCheckBox.setSelected(autoColor);
-        colorChooser.setEditable(!autoColor);
-        colorChooser.setSelectedColor(autoColor ? null : state.PARTICLE_COLOR);
-        colorfulCheckBox.setSelected(state.IS_COLORFUL);
-        colorfulCheckBox.setEnabled(autoColor);
+        String colorMode = currentParticleColorMode();
+        for (int i = 0; i < particleColorModeBox.getItemCount(); i++) {
+            if (colorMode.equals(particleColorModeBox.getItemAt(i).code)) {
+                particleColorModeBox.setSelectedIndex(i);
+                break;
+            }
+        }
+        colorChooser.setSelectedColor(state.PARTICLE_COLOR);
         String scheme = normalizedColorScheme(state.COLOR_SCHEME);
         for (int i = 0; i < colorSchemeBox.getItemCount(); i++) {
             if (scheme.equals(colorSchemeBox.getItemAt(i).code)) {
@@ -452,7 +461,7 @@ public class Setting implements Configurable {
                 break;
             }
         }
-        colorSchemeBox.setEnabled(autoColor && state.IS_COLORFUL);
+        updateParticleColorControls();
 
         List<FontOption> fontOptions = buildFontOptions();
         comboFontBox.setModel(new DefaultComboBoxModel<>(fontOptions.toArray(new FontOption[0])));
@@ -478,6 +487,7 @@ public class Setting implements Configurable {
 
         List<String> words = state.EXCLAMATION_WORDS != null ? state.EXCLAMATION_WORDS : Config.defaultExclamationWords();
         exclamationWordsArea.setText(String.join("\n", words));
+        exclamationAggressiveCheckBox.setSelected(state.IS_EXCLAMATION_AGGRESSIVE);
 
         List<Config.ComboColorStep> steps = (state.COMBO_COLOR_STEPS != null && !state.COMBO_COLOR_STEPS.isEmpty())
                 ? state.COMBO_COLOR_STEPS
@@ -507,6 +517,35 @@ public class Setting implements Configurable {
 
     private FontOption selectedFont() {
         return (FontOption) comboFontBox.getSelectedItem();
+    }
+
+    private String currentParticleColorMode() {
+        if (state.PARTICLE_COLOR != null) {
+            return COLOR_MODE_CUSTOM;
+        }
+        if (state.IS_FOLLOW_COMBO_COLOR) {
+            return COLOR_MODE_FOLLOW_COMBO;
+        }
+        if (state.IS_COLORFUL) {
+            return COLOR_MODE_COLORFUL;
+        }
+        return COLOR_MODE_AUTO;
+    }
+
+    private String selectedParticleColorMode() {
+        ChoiceOption option = (ChoiceOption) particleColorModeBox.getSelectedItem();
+        return option != null ? option.code : COLOR_MODE_AUTO;
+    }
+
+    private void updateParticleColorControls() {
+        String mode = selectedParticleColorMode();
+        boolean custom = COLOR_MODE_CUSTOM.equals(mode);
+        boolean colorful = COLOR_MODE_COLORFUL.equals(mode);
+        if (!custom) {
+            colorChooser.setSelectedColor(null);
+        }
+        colorChooser.setEditable(custom);
+        colorSchemeBox.setEnabled(colorful);
     }
 
     private String selectedColorScheme() {

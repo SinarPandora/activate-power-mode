@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.sinar.ActivatePowerModeXApplicationPlugin</id>
     <name>Activate Power Mode X</name>
-    <version>0.2.7</version>
+    <version>1.0</version>
     <vendor email="" url="https://github.com/SinarPandora/activate-power-mode">
         SinarPandora
     </vendor>
@@ -12,6 +12,8 @@
         <![CDATA[
           <h3>Preserve Intangible Cultural Heritage: Hand-Crafted Coding</h3>
           <p>Satisfying keystroke feedback built to boost the Token/s output of the SOTA model <strong>Human Being 5.5</strong>.</p>
+          <br />
+          <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/editor.gif?raw=true" />
           <ul>
             <li><strong>Particle bursts</strong>: adapts particle colors to your code, with 7 built-in light/dark palettes (Macaron, Morandi, Grayscale, Chinese Traditional, Nord, Catppuccin, Dracula)</li>
             <li><strong>Combo counter &amp; exclamation cascade</strong>: customizable words pop up every 10 combos, with color tiers for the counter, bar, and text</li>
@@ -23,8 +25,6 @@
           <br />
           <h3>保护非物质文化遗产：手工编程</h3>
           <p>用爽快的按键反馈，提升 SOTA 模型 <strong>Human Being 5.5</strong> 的 Token/s 输出表现。</p>
-          <br />
-          <img src="https://raw.githubusercontent.com/SinarPandora/activate-power-mode/master/editor.gif?raw=true" />
           <ul>
             <li><strong>粒子火花爆发</strong>：支持跟随代码适配粒子颜色，并内置 7 套深浅主题配色（马卡龙、莫兰迪、黑白灰、中国传统色、Nord、Catppuccin、Dracula）</li>
             <li><strong>连击计数 &amp; 感叹词瀑布</strong>：每 10 连击弹出自定义感叹词，数字、进度条与文字随连击数逐级变色</li>
@@ -38,6 +38,15 @@
 
     <change-notes>
         <![CDATA[
+        <h3>v1.0</h3>
+        <ul>
+            <li>粒子颜色支持跟随连击颜色</li>
+            <li>瀑布感叹文字新增激进模式，连击越高越容易出现</li>
+            <li>菜单中的「随机颜色」升级为「颜色」二级菜单，可直接切换颜色模式与色系</li>
+            <li>Particle color can now follow the combo color</li>
+            <li>Exclamation cascade now has an aggressive mode: higher combos trigger more often</li>
+            <li>Replaced "Random Color" in the menu with a "Color" submenu to switch color modes and palettes directly</li>
+        </ul>
         <h3>v0.2.7</h3>
         <ul>
             <li>优化性能：粒子、震动和滚动占用更少资源，操作更顺滑</li>
@@ -170,7 +179,7 @@
 
             <action id="ComboSwitchAction" class="com.jiyuanime.action.ComboSwitchAction"/>
 
-            <action id="ColorfulSwitch" class="com.jiyuanime.action.ColorfulSwitchAction"/>
+            <group id="ParticleColorMenu" class="com.jiyuanime.action.ParticleColorActionGroup" popup="true"/>
 
             <action id="ClearComboCount" class="com.jiyuanime.action.ClearComboCountAction"/>
         </group>
